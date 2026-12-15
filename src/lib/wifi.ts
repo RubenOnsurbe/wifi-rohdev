@@ -111,3 +111,16 @@ export function buildWifiString({ ssid, security, password, hidden }: WifiData):
 	parts.push(`H:${hidden ? 'true' : 'false'}`);
 	return `WIFI:${parts.join(';')};;`;
 }
+
+/**
+ * Estado que el formulario publica en el evento 'wifi:change' para la tarjeta.
+ * `text` es null cuando los datos no son válidos. Solo vive en memoria.
+ */
+export interface WifiChangeDetail {
+	ssid: string;
+	password: string;
+	security: Security;
+	hidden: boolean;
+	text: string | null;
+	cleared: boolean;
+}

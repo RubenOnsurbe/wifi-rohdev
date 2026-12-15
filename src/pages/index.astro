@@ -2,11 +2,12 @@
 import Layout from '../layouts/Layout.astro';
 import WifiForm from '../components/WifiForm.astro';
 import QrPreview from '../components/QrPreview.astro';
+import PrintCard from '../components/PrintCard.astro';
 ---
 
 <Layout
 	title="Wifi QR · Conecta a tu red con un código QR"
-	description="Genera un código QR para conectarse a tu red wifi sin teclear la contraseña. Todo ocurre en tu navegador."
+	description="Genera un código QR para conectarte a tu red wifi sin teclear la contraseña. Todo ocurre en tu navegador."
 >
 	<section id="generador" class="mx-auto w-full max-w-[1120px] scroll-mt-24 px-4 py-16 md:px-6 md:py-24">
 		<p class="font-mono text-sm uppercase tracking-[0.08em] text-cyan-500">$ wifi --share</p>
@@ -25,4 +26,6 @@ import QrPreview from '../components/QrPreview.astro';
 			<QrPreview />
 		</div>
 	</section>
+
+	<PrintCard />
 </Layout>

@@ -1,9 +1,7 @@
----
-// Formulario del generador. La validación y el texto del QR están en src/lib/wifi.ts.
-// Este componente solo conecta el formulario con la vista previa (QrPreview.astro).
-// Nada se envía, guarda ni registra: el formulario no tiene action y no usa storage.
----
-
+<!-- Formulario del generador. La validación y el texto del QR están en src/lib/wifi.ts.
+     Este componente solo conecta el formulario con la vista previa (QrPreview.astro)
+     y publica su estado en el evento 'wifi:change' para la tarjeta (PrintCard.astro).
+     Nada se envía, guarda ni registra: el formulario no tiene action y no usa storage. -->
 <form id="wifi-form" class="space-y-6" novalidate autocomplete="off">
 	<div>
 		<label for="ssid" class="block text-sm font-medium text-white/80">Nombre de la red (SSID)</label>
@@ -93,7 +91,7 @@
 </style>
 
 <script>
-	import { buildWifiString, validatePassword, validateSsid, type Security } from '../lib/wifi';
+	import { buildWifiString, validatePassword, validateSsid, type Security, type WifiChangeDetail } from '../lib/wifi';
 	import { clearQr, renderQr } from '../lib/qr';
 
 	const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -153,7 +151,12 @@
 			qrPlaceholder.textContent = text;
 		};
 
-		const render = () => {
+		// Avisa a la tarjeta del estado actual. La contraseña solo vive en memoria.
+		const emit = (detail: WifiChangeDetail) => {
+			document.dispatchEvent(new CustomEvent<WifiChangeDetail>('wifi:change', { detail }));
+		};
+
+		const render = (cleared = false) => {
 			const ssid = ssidInput.value;
 			const password = passwordInput.value;
 
@@ -164,6 +167,8 @@
 			const showPasswordError = !passwordResult.valid && passwordTouched && security !== 'nopass';
 			setError(passwordInput, passwordError, showPasswordError ? passwordResult.message : '');
 
+			let text: string | null = null;
+
 			if (!ssidResult.valid || !passwordResult.valid) {
 				showPlaceholder(
 					ssid.length === 0
@@ -172,26 +177,28 @@
 				);
 				signal.textContent = '$ SEÑAL · ESPERANDO DATOS';
 				qrStatus.textContent = '';
-				return;
+			} else {
+				try {
+					text = buildWifiString({ ssid, security, password, hidden: hiddenInput.checked });
+					renderQr(qrTarget, text);
+					// El texto alternativo incluye el nombre de la red, nunca la contraseña.
+					qrTarget.setAttribute('aria-label', `Código QR para conectarse a la red ${ssid}`);
+					qrPlaceholder.hidden = true;
+					signal.textContent = '$ SEÑAL · LISTA';
+					qrStatus.textContent = '';
+				} catch {
+					// No registramos el error: podría contener datos del formulario.
+					text = null;
+					showPlaceholder('No se pudo generar el código QR. Prueba de nuevo.');
+					signal.textContent = '$ SEÑAL · ERROR';
+					qrStatus.textContent = 'No se pudo generar el código QR.';
+				}
 			}
 
-			try {
-				const text = buildWifiString({ ssid, security, password, hidden: hiddenInput.checked });
-				renderQr(qrTarget, text);
-				// El texto alternativo incluye el nombre de la red, nunca la contraseña.
-				qrTarget.setAttribute('aria-label', `Código QR para conectarse a la red ${ssid}`);
-				qrPlaceholder.hidden = true;
-				signal.textContent = '$ SEÑAL · LISTA';
-				qrStatus.textContent = '';
-			} catch {
-				// No registramos el error: podría contener datos del formulario.
-				showPlaceholder('No se pudo generar el código QR. Prueba de nuevo.');
-				signal.textContent = '$ SEÑAL · ERROR';
-				qrStatus.textContent = 'No se pudo generar el código QR.';
-			}
+			emit({ ssid, password, security, hidden: hiddenInput.checked, text, cleared });
 		};
 
-		const setSecurity = (next: Security) => {
+		const setSecurity = (next: Security, cleared = false) => {
 			security = next;
 			securityButtons.forEach((button) => {
 				button.setAttribute('aria-pressed', String(button.dataset.security === next));
@@ -199,7 +206,7 @@
 			passwordField.hidden = next === 'nopass';
 			passwordHelp.textContent = SECURITY_HELP[next];
 			securityWarning.textContent = SECURITY_WARNING[next];
-			render();
+			render(cleared);
 		};
 
 		ssidInput.addEventListener('input', () => {
@@ -212,7 +219,7 @@
 			render();
 		});
 
-		hiddenInput.addEventListener('change', render);
+		hiddenInput.addEventListener('change', () => render());
 
 		securityButtons.forEach((button) => {
 			button.addEventListener('click', () => {
@@ -237,7 +244,7 @@
 			togglePassword.setAttribute('aria-pressed', 'false');
 			ssidTouched = false;
 			passwordTouched = false;
-			setSecurity('wpa');
+			setSecurity('wpa', true);
 		});
 
 		// No hay servidor al que enviar: Enter no hace nada.
