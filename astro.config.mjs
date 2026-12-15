@@ -11,5 +11,12 @@ export default defineConfig({
   build: {
     inlineStylesheets: 'never',
   },
+  // Sin inlining de assets pequeños: los scripts y fuentes quedan como archivos
+  // propios (CSP: script-src y font-src 'self', sin data: ni 'unsafe-inline').
+  vite: {
+    build: {
+      assetsInlineLimit: 0,
+    },
+  },
   integrations: [tailwind({ applyBaseStyles: false })],
 });

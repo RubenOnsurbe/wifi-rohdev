@@ -1,5 +1,7 @@
 ---
-// Layout base. Cabecera, pie y cursor se añaden en los pasos 2 y siguientes.
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Crosshair from '../components/Crosshair.astro';
 import '@fontsource-variable/onest';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
@@ -23,8 +25,13 @@ const { title, description } = Astro.props;
 		<title>{title}</title>
 	</head>
 	<body>
-		<main id="contenido" class="min-h-screen">
-			<slot />
-		</main>
+		<Crosshair />
+		<div class="relative z-10 flex flex-col min-h-screen">
+			<Header />
+			<main id="contenido" class="flex-1">
+				<slot />
+			</main>
+			<Footer />
+		</div>
 	</body>
 </html>
