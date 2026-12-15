@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Estilos globales. Tokens de marca según docs/BRAND.md de porfolio-dev.
+ * Este archivo es externo (no en línea) para que la CSP no necesite 'unsafe-inline'.
+ */
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    font-family: 'Onest Variable', system-ui, sans-serif;
+    background-color: #050810;
+    color: #ffffff;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #050810;
+  }
+
+  /* Foco visible para teclado */
+  :focus-visible {
+    outline: 2px solid #0ea5e9;
+    outline-offset: 3px;
+  }
+}
