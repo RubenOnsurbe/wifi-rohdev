@@ -1,0 +1,19 @@
+<!-- Vista previa del QR. La rellena el script de WifiForm.astro: aquí solo hay marcado. -->
+<section aria-labelledby="preview-title" class="flex flex-col items-center gap-4">
+	<h2 id="preview-title" class="sr-only">Vista previa del código QR</h2>
+	<p id="signal" class="font-mono text-xs uppercase tracking-[0.08em] text-cyan-400/80">$ SEÑAL · ESPERANDO DATOS</p>
+
+	<div class="relative flex h-[264px] w-[264px] items-center justify-center rounded-2xl border border-white/10 bg-white/5 p-3">
+		<div
+			id="qr-target"
+			role="img"
+			aria-label="Sin código QR todavía"
+			class="flex h-[240px] w-[240px] items-center justify-center"
+		></div>
+		<p id="qr-placeholder" class="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-white/60">
+			Escribe el nombre de la red para ver el código.
+		</p>
+	</div>
+
+	<p id="qr-status" class="min-h-[1.25rem] text-sm text-accent" aria-live="polite"></p>
+</section>

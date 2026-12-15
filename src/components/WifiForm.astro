@@ -1,0 +1,250 @@
+---
+// Formulario del generador. La validación y el texto del QR están en src/lib/wifi.ts.
+// Este componente solo conecta el formulario con la vista previa (QrPreview.astro).
+// Nada se envía, guarda ni registra: el formulario no tiene action y no usa storage.
+---
+
+<form id="wifi-form" class="space-y-6" novalidate autocomplete="off">
+	<div>
+		<label for="ssid" class="block text-sm font-medium text-white/80">Nombre de la red (SSID)</label>
+		<input
+			id="ssid"
+			name="ssid"
+			type="text"
+			autocomplete="off"
+			autocapitalize="off"
+			spellcheck="false"
+			required
+			aria-describedby="ssid-help ssid-error"
+			aria-invalid="false"
+			class="field mt-2"
+		/>
+		<p id="ssid-help" class="mt-1 text-sm text-white/60">Hasta 32 bytes. Las tildes y los emojis ocupan más de uno.</p>
+		<p id="ssid-error" class="error-text" aria-live="polite"></p>
+	</div>
+
+	<div>
+		<p id="security-label" class="block text-sm font-medium text-white/80">Seguridad</p>
+		<div role="group" aria-labelledby="security-label" class="mt-2 grid grid-cols-3 gap-2">
+			<button type="button" data-security="wpa" aria-pressed="true" class="segment">WPA/WPA2/WPA3</button>
+			<button type="button" data-security="wep" aria-pressed="false" class="segment">WEP</button>
+			<button type="button" data-security="nopass" aria-pressed="false" class="segment">Sin contraseña</button>
+		</div>
+		<p id="security-warning" class="mt-3 text-sm text-white/80" aria-live="polite"></p>
+	</div>
+
+	<div id="password-field">
+		<label for="password" class="block text-sm font-medium text-white/80">Contraseña</label>
+		<div class="relative mt-2">
+			<input
+				id="password"
+				name="password"
+				type="password"
+				autocomplete="off"
+				autocapitalize="off"
+				spellcheck="false"
+				aria-describedby="password-help password-error"
+				aria-invalid="false"
+				class="field pr-24"
+			/>
+			<button
+				type="button"
+				id="toggle-password"
+				aria-controls="password"
+				aria-pressed="false"
+				class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-3 py-1.5 text-sm font-medium text-white/80 hover:text-cyan-400"
+			>
+				Mostrar
+			</button>
+		</div>
+		<p id="password-help" class="mt-1 text-sm text-white/60"></p>
+		<p id="password-error" class="error-text" aria-live="polite"></p>
+	</div>
+
+	<label class="flex items-center gap-3 text-sm text-white/80">
+		<input id="hidden" type="checkbox" class="h-4 w-4 accent-cyan-500" />
+		Red oculta
+	</label>
+
+	<div class="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
+		<button type="button" id="clear-data" class="rounded-lg border border-white/20 px-4 py-2 text-sm font-medium text-white/80 hover:border-cyan-400 hover:text-cyan-400">
+			Borrar datos
+		</button>
+		<p class="text-sm text-white/60">Para invitados, mejor una red de invitados separada de tu red principal.</p>
+	</div>
+</form>
+
+<style>
+	.field {
+		@apply w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white focus:border-cyan-400 focus:outline-none;
+	}
+	.field[aria-invalid="true"] {
+		@apply border-accent;
+	}
+	.segment {
+		@apply rounded-lg border border-white/15 px-3 py-2.5 text-sm font-medium text-white/80 transition hover:border-cyan-400 hover:text-cyan-400;
+	}
+	.segment[aria-pressed="true"] {
+		@apply border-cyan-400 bg-cyan-500/15 text-cyan-400;
+	}
+	.error-text {
+		@apply mt-1 min-h-[1.25rem] text-sm text-accent;
+	}
+</style>
+
+<script>
+	import { buildWifiString, validatePassword, validateSsid, type Security } from '../lib/wifi';
+	import { clearQr, renderQr } from '../lib/qr';
+
+	const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+
+	const SECURITY_HELP: Record<Security, string> = {
+		wpa: 'De 8 a 63 caracteres, o exactamente 64 hexadecimales.',
+		wep: '5 o 13 caracteres, o 10 o 26 hexadecimales.',
+		nopass: '',
+	};
+	const SECURITY_WARNING: Record<Security, string> = {
+		wpa: '',
+		wep: 'WEP es inseguro. Cambia tu router a WPA2 o WPA3.',
+		nopass: 'Las redes abiertas no cifran el tráfico.',
+	};
+
+	function init(): void {
+		const form = byId<HTMLFormElement>('wifi-form');
+		const ssidInput = byId<HTMLInputElement>('ssid');
+		const ssidError = byId<HTMLElement>('ssid-error');
+		const passwordInput = byId<HTMLInputElement>('password');
+		const passwordField = byId<HTMLElement>('password-field');
+		const passwordHelp = byId<HTMLElement>('password-help');
+		const passwordError = byId<HTMLElement>('password-error');
+		const togglePassword = byId<HTMLButtonElement>('toggle-password');
+		const securityWarning = byId<HTMLElement>('security-warning');
+		const hiddenInput = byId<HTMLInputElement>('hidden');
+		const clearButton = byId<HTMLButtonElement>('clear-data');
+		const securityButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-security]'));
+		const qrTarget = byId<HTMLElement>('qr-target');
+		const qrPlaceholder = byId<HTMLElement>('qr-placeholder');
+		const signal = byId<HTMLElement>('signal');
+		const qrStatus = byId<HTMLElement>('qr-status');
+
+		// Si falta algún elemento, la página se queda como está, sin script.
+		if (
+			!form || !ssidInput || !ssidError || !passwordInput || !passwordField ||
+			!passwordHelp || !passwordError || !togglePassword || !securityWarning ||
+			!hiddenInput || !clearButton || !qrTarget || !qrPlaceholder || !signal || !qrStatus
+		) {
+			return;
+		}
+
+		let security: Security = 'wpa';
+		// Los errores solo aparecen después de que el usuario escriba.
+		let ssidTouched = false;
+		let passwordTouched = false;
+
+		const setError = (input: HTMLInputElement, errorEl: HTMLElement, message: string) => {
+			errorEl.textContent = message;
+			input.setAttribute('aria-invalid', message ? 'true' : 'false');
+		};
+
+		const showPlaceholder = (text: string) => {
+			clearQr(qrTarget);
+			qrTarget.setAttribute('aria-label', 'Sin código QR todavía');
+			qrPlaceholder.hidden = false;
+			qrPlaceholder.textContent = text;
+		};
+
+		const render = () => {
+			const ssid = ssidInput.value;
+			const password = passwordInput.value;
+
+			const ssidResult = validateSsid(ssid);
+			setError(ssidInput, ssidError, !ssidResult.valid && ssidTouched ? ssidResult.message : '');
+
+			const passwordResult = validatePassword(security, password);
+			const showPasswordError = !passwordResult.valid && passwordTouched && security !== 'nopass';
+			setError(passwordInput, passwordError, showPasswordError ? passwordResult.message : '');
+
+			if (!ssidResult.valid || !passwordResult.valid) {
+				showPlaceholder(
+					ssid.length === 0
+						? 'Escribe el nombre de la red para ver el código.'
+						: 'Completa los datos para ver el código.',
+				);
+				signal.textContent = '$ SEÑAL · ESPERANDO DATOS';
+				qrStatus.textContent = '';
+				return;
+			}
+
+			try {
+				const text = buildWifiString({ ssid, security, password, hidden: hiddenInput.checked });
+				renderQr(qrTarget, text);
+				// El texto alternativo incluye el nombre de la red, nunca la contraseña.
+				qrTarget.setAttribute('aria-label', `Código QR para conectarse a la red ${ssid}`);
+				qrPlaceholder.hidden = true;
+				signal.textContent = '$ SEÑAL · LISTA';
+				qrStatus.textContent = '';
+			} catch {
+				// No registramos el error: podría contener datos del formulario.
+				showPlaceholder('No se pudo generar el código QR. Prueba de nuevo.');
+				signal.textContent = '$ SEÑAL · ERROR';
+				qrStatus.textContent = 'No se pudo generar el código QR.';
+			}
+		};
+
+		const setSecurity = (next: Security) => {
+			security = next;
+			securityButtons.forEach((button) => {
+				button.setAttribute('aria-pressed', String(button.dataset.security === next));
+			});
+			passwordField.hidden = next === 'nopass';
+			passwordHelp.textContent = SECURITY_HELP[next];
+			securityWarning.textContent = SECURITY_WARNING[next];
+			render();
+		};
+
+		ssidInput.addEventListener('input', () => {
+			ssidTouched = true;
+			render();
+		});
+
+		passwordInput.addEventListener('input', () => {
+			passwordTouched = true;
+			render();
+		});
+
+		hiddenInput.addEventListener('change', render);
+
+		securityButtons.forEach((button) => {
+			button.addEventListener('click', () => {
+				const next = button.dataset.security as Security | undefined;
+				if (next) setSecurity(next);
+			});
+		});
+
+		togglePassword.addEventListener('click', () => {
+			const showing = passwordInput.type === 'text';
+			passwordInput.type = showing ? 'password' : 'text';
+			togglePassword.textContent = showing ? 'Mostrar' : 'Ocultar';
+			togglePassword.setAttribute('aria-pressed', String(!showing));
+		});
+
+		clearButton.addEventListener('click', () => {
+			ssidInput.value = '';
+			passwordInput.value = '';
+			hiddenInput.checked = false;
+			passwordInput.type = 'password';
+			togglePassword.textContent = 'Mostrar';
+			togglePassword.setAttribute('aria-pressed', 'false');
+			ssidTouched = false;
+			passwordTouched = false;
+			setSecurity('wpa');
+		});
+
+		// No hay servidor al que enviar: Enter no hace nada.
+		form.addEventListener('submit', (event) => event.preventDefault());
+
+		setSecurity('wpa');
+	}
+
+	init();
+</script>

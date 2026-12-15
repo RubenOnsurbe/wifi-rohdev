@@ -1,14 +1,28 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import WifiForm from '../components/WifiForm.astro';
+import QrPreview from '../components/QrPreview.astro';
 ---
 
 <Layout
 	title="Wifi QR · Conecta a tu red con un código QR"
 	description="Genera un código QR para conectarse a tu red wifi sin teclear la contraseña. Todo ocurre en tu navegador."
 >
-	<section class="mx-auto flex min-h-screen w-full max-w-[1120px] flex-col justify-center px-4 md:px-6">
+	<section id="generador" class="mx-auto w-full max-w-[1120px] scroll-mt-24 px-4 py-16 md:px-6 md:py-24">
 		<p class="font-mono text-sm uppercase tracking-[0.08em] text-cyan-500">$ wifi --share</p>
-		<h1 class="mt-4 text-4xl font-bold md:text-6xl">Wifi QR</h1>
-		<p class="mt-4 max-w-prose text-white/80">Base del proyecto. El generador se añade en los siguientes pasos.</p>
+		<h1 class="mt-4 max-w-3xl text-4xl font-bold leading-tight md:text-5xl">
+			Conecta a tu red sin teclear la contraseña
+		</h1>
+		<p class="mt-4 max-w-prose text-white/80">
+			Escribe el nombre de la red y su contraseña. Tu móvil lee el código QR y se conecta solo.
+		</p>
+		<p class="mt-2 text-sm text-white/60">
+			Todo ocurre en tu navegador. La contraseña no sale de tu equipo ni se guarda.
+		</p>
+
+		<div class="mt-12 grid gap-12 md:grid-cols-2 md:items-start">
+			<WifiForm />
+			<QrPreview />
+		</div>
 	</section>
 </Layout>
