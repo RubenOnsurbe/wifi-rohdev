@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wifi.rohdev.es/sitemap.xml

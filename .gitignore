@@ -15,3 +15,6 @@ npm-debug.log*
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Auditoría de Lighthouse (resultados locales)
+.lighthouseci/
