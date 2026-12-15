@@ -1,0 +1,47 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout
+	title="Privacidad · Wifi QR"
+	description="Qué pasa con tu nombre de red y tu contraseña en Wifi QR: se quedan en tu navegador, no se guardan y no usamos cookies."
+>
+	<article class="mx-auto w-full max-w-[720px] px-4 py-16 md:px-6 md:py-24">
+		<p class="font-mono text-sm uppercase tracking-[0.08em] text-cyan-500">$ cat privacidad.txt</p>
+		<h1 class="mt-4 text-3xl font-bold md:text-4xl">Privacidad</h1>
+		<p class="mt-4 text-white/80">
+			Wifi QR genera el código para tu red en tu propio navegador. Esto es lo que pasa con tus datos.
+		</p>
+
+		<h2 class="mt-12 text-xl font-bold">La contraseña no sale de tu equipo</h2>
+		<p class="mt-3 text-white/80">
+			El nombre de la red y la contraseña se usan solo para crear el código QR y la tarjeta. No se envían a ningún servidor ni a ningún tercero.
+		</p>
+
+		<h2 class="mt-10 text-xl font-bold">No se guarda nada</h2>
+		<p class="mt-3 text-white/80">
+			No usamos localStorage, sessionStorage ni cookies. Los datos no se escriben en la URL. Cuando recargas la página o cierras la pestaña, desaparecen.
+		</p>
+
+		<h2 class="mt-10 text-xl font-bold">Sin registro, sin anuncios, sin seguimiento</h2>
+		<p class="mt-3 text-white/80">
+			No hace falta cuenta. No hay anuncios ni analítica que registre lo que escribes en el formulario.
+		</p>
+
+		<h2 class="mt-10 text-xl font-bold">Lo que sí puede ocurrir</h2>
+		<p class="mt-3 text-white/80">
+			La página se sirve desde el hosting, que, como cualquier servidor web, puede registrar datos técnicos de la visita, como la dirección IP. Eso no incluye el nombre de la red ni la contraseña.
+		</p>
+
+		<h2 class="mt-10 text-xl font-bold">Consejos</h2>
+		<ul class="mt-3 list-disc space-y-2 pl-5 text-white/80">
+			<li>Quien tenga el código QR o la tarjeta puede conectarse. Trátalos como la contraseña.</li>
+			<li>Muestra la contraseña en la tarjeta solo si nadie ajeno la verá.</li>
+			<li>Para invitados, usa una red de invitados separada de tu red principal.</li>
+		</ul>
+
+		<p class="mt-12 text-sm text-white/60">
+			<a href="/" class="text-cyan-400 hover:underline">Volver al generador</a>
+		</p>
+	</article>
+</Layout>
