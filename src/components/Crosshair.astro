@@ -197,8 +197,9 @@
 		let cy = -999;
 		let tx = -999;
 		let ty = -999;
-		let lastX = NaN;
-		let lastY = NaN;
+		// Infinity (no NaN): con NaN la comparación de abajo nunca es verdadera y la mira no se mueve.
+		let lastX = Infinity;
+		let lastY = Infinity;
 
 		// Etiqueta que rota cada 2 s, salvo sobre elementos interactivos (muestra SELECT).
 		const labels = ['SCAN', 'LOCK', 'TRACK', 'READ', 'PING'];
