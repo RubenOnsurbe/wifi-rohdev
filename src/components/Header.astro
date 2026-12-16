@@ -7,10 +7,6 @@ const sectionLinks = [
 	{ href: '#como-funciona', section: 'como-funciona', label: 'Cómo funciona' },
 	{ href: '#faq', section: 'faq', label: 'FAQ' },
 ];
-const externalLinks = [
-	{ href: 'https://tools.rohdev.es', label: 'Herramientas' },
-	{ href: 'https://rohdev.es', label: 'rohdev.es' },
-];
 const navClass =
 	'nav-link px-3 py-2 text-sm font-medium text-white/80 hover:text-cyan-400 transition relative';
 ---
@@ -44,11 +40,6 @@ const navClass =
 			{
 				sectionLinks.map((link) => (
 					<a href={link.href} data-section={link.section} class={navClass}>{link.label}</a>
-				))
-			}
-			{
-				externalLinks.map((link) => (
-					<a href={link.href} class={navClass}>{link.label}</a>
 				))
 			}
 		</nav>
