@@ -2,7 +2,7 @@
  * Generación del código QR con qr-code-styling.
  *
  * Siempre negro sobre blanco, para que lo lea cualquier móvil.
- * Sin logo central, el nivel de corrección es 'M'. Con logo central, 'H'.
+ * Sin logo central, el nivel de corrección es 'M'. Con logo central, 'H' (máxima corrección de errores).
  * El logo solo vive en memoria como data URL: nunca se envía a ningún sitio.
  */
 import QRCodeStyling from 'qr-code-styling';
