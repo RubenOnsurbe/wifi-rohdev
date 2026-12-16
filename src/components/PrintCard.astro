@@ -1,11 +1,12 @@
-<!-- Tarjeta imprimible: controles, vista previa, descargas (PNG y SVG) e impresión.
+<!-- Tarjeta imprimible: plantillas, logo, hasta 4 redes con su QR en la misma tarjeta,
+     descargas (PNG y SVG) e impresión A6.
      Recibe los datos del formulario por el evento 'wifi:change' (ver WifiForm.astro).
-     La contraseña solo aparece en la tarjeta si el usuario lo activa. -->
+     Las redes guardadas y el logo viven solo en memoria. -->
 <section id="tarjeta" aria-labelledby="card-heading" class="mx-auto w-full max-w-[1120px] scroll-mt-24 px-4 py-16 md:px-6 md:py-24">
 	<p class="font-mono text-sm uppercase tracking-[0.08em] text-cyan-500">$ print --card</p>
 	<h2 id="card-heading" class="mt-4 text-3xl font-bold md:text-4xl">Tarjeta imprimible</h2>
 	<p class="mt-4 max-w-prose text-white/80">
-		Imprime la tarjeta y déjala a la vista. Tus invitados escanean el código y se conectan.
+		Imprime la tarjeta y déjala a la vista. Tus invitados escanean el código de su red y se conectan.
 	</p>
 
 	<div class="mt-12 grid gap-12 md:grid-cols-2 md:items-start">
@@ -32,13 +33,44 @@
 				/>
 			</div>
 
+			<div>
+				<p id="logo-label" class="block text-sm font-medium text-white/80">Logo (opcional)</p>
+				<div class="mt-2 flex flex-wrap items-center gap-3">
+					<input
+						id="logo-file"
+						type="file"
+						accept="image/png,image/jpeg,image/webp,image/svg+xml"
+						aria-labelledby="logo-label"
+						class="max-w-full text-sm text-white/80 file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-white/20 file:bg-white/5 file:px-3 file:py-2 file:text-white/80"
+					/>
+					<button type="button" id="clear-logo" disabled class="action-secondary">Quitar logo</button>
+				</div>
+				<p class="mt-1 text-sm text-white/60">PNG, JPG, WebP o SVG de menos de 300 KB. El logo no sale de tu equipo.</p>
+				<label class="mt-3 flex items-start gap-3 text-sm text-white/80">
+					<input id="logo-in-qr" type="checkbox" disabled class="mt-1 h-4 w-4 accent-cyan-500" />
+					<span>
+						Poner el logo también en el centro de los QR
+						<span class="block text-white/60">El logo reduce el margen de lectura. Prueba los códigos con tu móvil antes de imprimir.</span>
+					</span>
+				</label>
+			</div>
+
 			<label class="flex items-start gap-3 text-sm text-white/80">
 				<input id="show-password" type="checkbox" class="mt-1 h-4 w-4 accent-cyan-500" />
 				<span>
-					Mostrar la contraseña en la tarjeta
+					Mostrar las contraseñas en la tarjeta
 					<span class="block text-white/60">Actívalo solo si la tarjeta no quedará a la vista de cualquiera.</span>
 				</span>
 			</label>
+
+			<div class="border-t border-white/10 pt-6">
+				<p id="networks-label" class="block text-sm font-medium text-white/80">Redes en la tarjeta (máximo 4)</p>
+				<p class="mt-1 text-sm text-white/60">Escribe una red en el formulario y pulsa «Añadir a la tarjeta». Cada red tendrá su QR en la misma tarjeta.</p>
+				<button type="button" id="add-network" disabled class="action mt-3">Añadir a la tarjeta</button>
+				<p id="network-empty" class="mt-3 text-sm text-white/60">Todavía no hay redes añadidas. La tarjeta muestra la red del formulario.</p>
+				<ol id="network-list" class="mt-3 space-y-2" aria-labelledby="networks-label"></ol>
+				<p id="preview-source" class="mt-3 text-sm text-white/60" aria-live="polite"></p>
+			</div>
 
 			<div class="flex flex-wrap gap-3">
 				<button type="button" id="download-png" disabled class="action">Descargar PNG</button>
@@ -48,30 +80,26 @@
 			<p id="card-status" class="min-h-[1.25rem] text-sm text-accent" aria-live="polite"></p>
 		</div>
 
-		<article id="print-card" aria-label="Vista previa de la tarjeta">
+		<div id="card-slot" class="flex justify-center"></div>
+	</div>
+
+	<!-- Plantilla de la tarjeta: la vista previa se clona de aquí. Las redes se añaden por script. -->
+	<template id="card-template">
+		<article class="pc-card" aria-label="Tarjeta imprimible">
 			<div class="pc-bar"></div>
-			<p class="pc-kicker">$ wifi --share</p>
-			<p id="card-title" class="pc-title">Wifi de casa</p>
-			<p class="pc-subtitle">Escanea para conectarte</p>
-
-			<div class="pc-qr-wrap">
-				<div id="card-qr" role="img" aria-label="Sin código QR todavía" class="pc-qr"></div>
-				<p id="card-placeholder" class="pc-placeholder">Escribe los datos del formulario para ver la tarjeta.</p>
+			<img class="pc-logo" alt="" hidden />
+			<div class="pc-content">
+				<p class="pc-kicker">$ wifi --share</p>
+				<p class="pc-title">Wifi de casa</p>
+				<p class="pc-subtitle">Escanea para conectarte</p>
+				<div class="pc-body">
+					<div class="pc-networks pc-one"></div>
+					<p class="pc-placeholder">Escribe los datos del formulario para ver la tarjeta.</p>
+				</div>
 			</div>
-
-			<div class="pc-network">
-				<p class="pc-label">Red</p>
-				<p id="card-ssid" class="pc-ssid"></p>
-			</div>
-
-			<div id="card-password-wrap" class="pc-network" hidden>
-				<p class="pc-label">Contraseña</p>
-				<p id="card-password" class="pc-password"></p>
-			</div>
-
 			<div class="pc-bar pc-bar-bottom"></div>
 		</article>
-	</div>
+	</template>
 </section>
 
 <style>
@@ -84,19 +112,21 @@
 	.action {
 		@apply rounded-lg border border-cyan-400 bg-cyan-500/15 px-4 py-2 text-sm font-medium text-cyan-400 transition hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:border-white/15 disabled:bg-transparent disabled:text-white/40;
 	}
+	.action-secondary {
+		@apply rounded-lg border border-white/20 px-4 py-2 text-sm font-medium text-white/80 transition hover:border-cyan-400 hover:text-cyan-400 disabled:cursor-not-allowed disabled:text-white/40 disabled:hover:border-white/20 disabled:hover:text-white/40;
+	}
 </style>
 
 <style is:global>
-	/* Tarjeta: fondo blanco y texto oscuro. Medidas en cqw: se escala con el ancho de la tarjeta. */
-	#print-card {
+	/* Tarjeta A6. Medidas en cqw: se escalan con el ancho de la tarjeta (su propio contenedor).
+	   El relleno va en .pc-content, no en la tarjeta: cqw en el propio elemento
+	   se resuelve contra un ancestro y deformaba la tarjeta. */
+	.pc-card {
 		position: relative;
 		container-type: inline-size;
-		display: flex;
-		flex-direction: column;
-		width: min(100%, 360px);
+		width: min(100%, 420px);
 		aspect-ratio: 105 / 148;
 		margin: 0 auto;
-		padding: 8cqw 8cqw 9cqw;
 		box-sizing: border-box;
 		background: #ffffff;
 		color: #050810;
@@ -105,6 +135,14 @@
 		box-shadow: 0 20px 60px -20px rgba(14, 165, 233, 0.25);
 		print-color-adjust: exact;
 		-webkit-print-color-adjust: exact;
+	}
+	.pc-content {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		padding: 8cqw 8cqw 9cqw;
+		box-sizing: border-box;
 	}
 	.pc-bar {
 		position: absolute;
@@ -118,14 +156,28 @@
 		top: auto;
 		bottom: 0;
 	}
+	.pc-logo {
+		position: absolute;
+		top: 8cqw;
+		right: 8cqw;
+		width: 22cqw;
+		height: 22cqw;
+		object-fit: contain;
+		object-position: right top;
+	}
 	.pc-kicker,
 	.pc-label {
-		margin: 0;
 		font-family: "JetBrains Mono", ui-monospace, monospace;
-		font-size: 3cqw;
+		font-size: max(12px, 3.2cqw);
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: rgba(5, 8, 16, 0.7);
+	}
+	.pc-kicker {
+		margin: 0;
+	}
+	.pc-label {
+		margin: 3cqw 0 0;
 	}
 	.pc-title {
 		margin: 4cqw 0 0;
@@ -133,53 +185,65 @@
 		font-weight: 700;
 		line-height: 1.1;
 		overflow-wrap: anywhere;
+		padding-right: 26cqw;
 	}
 	.pc-subtitle {
 		margin: 1.5cqw 0 0;
-		font-size: 4.8cqw;
+		font-size: max(14px, 4.8cqw);
 		color: rgba(5, 8, 16, 0.75);
 	}
-	.pc-qr-wrap {
+	.pc-body {
 		position: relative;
-		width: 54cqw;
-		height: 54cqw;
-		margin: 6cqw auto 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
+		flex: 1;
+		min-height: 0;
+		margin-top: 6cqw;
 	}
-	.pc-qr {
+	.pc-networks {
+		display: grid;
+		gap: 4cqw;
+		justify-items: center;
+		align-content: start;
 		width: 100%;
 		height: 100%;
+	}
+	.pc-one {
+		grid-template-columns: 1fr;
+	}
+	.pc-two,
+	.pc-four {
+		grid-template-columns: 1fr 1fr;
+	}
+	.pc-net {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+		min-width: 0;
+		width: 100%;
+	}
+	.pc-qr-box {
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		aspect-ratio: 1 / 1;
 	}
-	.pc-qr svg {
+	.pc-one .pc-qr-box {
+		width: 54cqw;
+	}
+	.pc-two .pc-qr-box {
+		width: 40cqw;
+	}
+	.pc-four .pc-qr-box {
+		width: 27cqw;
+	}
+	.pc-qr-box svg {
 		width: 100%;
 		height: 100%;
 		display: block;
 	}
-	.pc-placeholder {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		margin: 0;
-		padding: 5cqw;
-		text-align: center;
-		font-size: 4.2cqw;
-		color: rgba(5, 8, 16, 0.7);
-		border: 1px dashed rgba(5, 8, 16, 0.25);
-		border-radius: 4cqw;
-	}
-	.pc-network {
-		margin-top: 6cqw;
-	}
 	.pc-ssid,
 	.pc-password {
-		margin: 1cqw 0 0;
+		margin: 1.5cqw 0 0;
 		overflow-wrap: anywhere;
 	}
 	.pc-ssid {
@@ -190,8 +254,39 @@
 		font-size: 5cqw;
 		font-weight: 500;
 	}
+	.pc-two .pc-ssid {
+		font-size: 5cqw;
+	}
+	.pc-two .pc-password {
+		font-size: 4cqw;
+	}
+	.pc-four .pc-ssid {
+		font-size: 3.9cqw;
+	}
+	.pc-four .pc-password {
+		font-size: 3.4cqw;
+	}
+	/* Con varias redes, cada bloque se identifica por su nombre y su clave: sin etiquetas. */
+	.pc-two .pc-label,
+	.pc-four .pc-label {
+		display: none;
+	}
+	.pc-placeholder {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin: 0;
+		padding: 5cqw;
+		text-align: center;
+		font-size: max(13px, 4.2cqw);
+		color: rgba(5, 8, 16, 0.7);
+		border: 1px dashed rgba(5, 8, 16, 0.25);
+		border-radius: 4cqw;
+	}
 
-	/* Impresión: solo la tarjeta, en A6 y sin cabecera, pie ni cursor. */
+	/* Impresión: solo la tarjeta, en A6, sin cabecera, pie ni cursor. */
 	@page {
 		size: A6;
 		margin: 0;
@@ -226,30 +321,147 @@
 
 <script>
 	import {
+		MAX_CARD_NETWORKS,
 		buildCardSvg,
 		cardTitle,
 		downloadBlob,
 		svgToPngBlob,
 		svgToString,
 		type CardData,
+		type NetworkView,
 		type Template,
 	} from '../lib/card';
 	import { createQrSvgElement } from '../lib/qr';
 	import type { WifiChangeDetail } from '../lib/wifi';
 
+	const MAX_LOGO_BYTES = 300 * 1024;
+	const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+
 	const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
 
+	interface Options {
+		template: Template;
+		business: string;
+		showPassword: boolean;
+		logo: string | null;
+		logoInQr: boolean;
+	}
+
+	const defaultOptions = (): Options => ({
+		template: 'casa',
+		business: '',
+		showPassword: false,
+		logo: null,
+		logoInQr: false,
+	});
+
+	/** Cada tarjeta tiene un identificador: si llega una generación antigua, se descarta. */
+	const cardToken = new WeakMap<HTMLElement, number>();
+	let tokenCounter = 0;
+
+	function make(tag: string, className: string, text?: string): HTMLElement {
+		const node = document.createElement(tag);
+		node.className = className;
+		if (text !== undefined) node.textContent = text;
+		return node;
+	}
+
+	/** Bloque de una red: su QR (se rellena después), nombre y, si procede, la contraseña. */
+	function buildNetBlock(net: NetworkView, multi: boolean): { node: HTMLElement; qrBox: HTMLElement } {
+		const node = make('div', 'pc-net');
+		const qrBox = make('div', 'pc-qr-box');
+		qrBox.setAttribute('role', 'img');
+		qrBox.setAttribute('aria-label', 'Sin código QR todavía');
+		node.append(qrBox, make('p', 'pc-label', 'Red'), make('p', 'pc-ssid', net.ssid));
+		if (net.password !== null) {
+			node.append(make('p', 'pc-label', 'Contraseña'));
+			node.append(make('p', 'pc-password', multi ? `Clave: ${net.password}` : net.password));
+		}
+		return { node, qrBox };
+	}
+
+	/** Rellena una tarjeta (la vista previa). Devuelve true si todos los QR se generaron. */
+	async function fillCard(root: HTMLElement, title: string, data: CardData | null): Promise<boolean> {
+		const token = ++tokenCounter;
+		cardToken.set(root, token);
+
+		const titleEl = root.querySelector<HTMLElement>('.pc-title');
+		const logoEl = root.querySelector<HTMLImageElement>('.pc-logo');
+		const networksEl = root.querySelector<HTMLElement>('.pc-networks');
+		const placeholder = root.querySelector<HTMLElement>('.pc-placeholder');
+		if (!titleEl || !logoEl || !networksEl || !placeholder) return false;
+
+		titleEl.textContent = title;
+		if (data?.logo) {
+			logoEl.src = data.logo;
+			logoEl.hidden = false;
+		} else {
+			logoEl.removeAttribute('src');
+			logoEl.hidden = true;
+		}
+
+		const nets = data?.networks ?? [];
+		networksEl.replaceChildren();
+		networksEl.className = `pc-networks ${nets.length <= 1 ? 'pc-one' : nets.length === 2 ? 'pc-two' : 'pc-four'}`;
+
+		if (!data || nets.length === 0) {
+			placeholder.hidden = false;
+			placeholder.textContent = 'Escribe los datos del formulario para ver la tarjeta.';
+			return false;
+		}
+
+		placeholder.hidden = true;
+		const multi = nets.length > 1;
+		const blocks = nets.map((net) => buildNetBlock(net, multi));
+		networksEl.append(...blocks.map((block) => block.node));
+
+		try {
+			const svgs = await Promise.all(
+				nets.map((net) => createQrSvgElement(net.text, '100%', data.logoInQr ? data.logo : null)),
+			);
+			if (cardToken.get(root) !== token) return false;
+			svgs.forEach((svg, i) => {
+				const box = blocks[i].qrBox;
+				box.replaceChildren(svg);
+				box.setAttribute('aria-label', `Código QR para conectarse a la red ${nets[i].ssid}`);
+			});
+			return true;
+		} catch {
+			if (cardToken.get(root) !== token) return false;
+			// No registramos el error: podría contener datos del formulario.
+			networksEl.replaceChildren();
+			placeholder.hidden = false;
+			placeholder.textContent = 'No se pudo generar el código QR.';
+			return false;
+		}
+	}
+
+	function readAsDataUrl(file: File): Promise<string> {
+		return new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload = () => {
+				if (typeof reader.result === 'string') resolve(reader.result);
+				else reject(new Error('Formato de archivo no válido'));
+			};
+			reader.onerror = () => reject(new Error('No se pudo leer el archivo'));
+			reader.readAsDataURL(file);
+		});
+	}
+
 	function init(): void {
+		const templateEl = byId<HTMLTemplateElement>('card-template');
+		const slot = byId<HTMLElement>('card-slot');
 		const templateButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-template]'));
 		const businessField = byId<HTMLElement>('business-field');
 		const businessInput = byId<HTMLInputElement>('business-name');
+		const logoFile = byId<HTMLInputElement>('logo-file');
+		const clearLogo = byId<HTMLButtonElement>('clear-logo');
+		const logoInQr = byId<HTMLInputElement>('logo-in-qr');
 		const showPasswordInput = byId<HTMLInputElement>('show-password');
-		const titleEl = byId<HTMLElement>('card-title');
-		const cardQr = byId<HTMLElement>('card-qr');
-		const placeholder = byId<HTMLElement>('card-placeholder');
-		const ssidEl = byId<HTMLElement>('card-ssid');
-		const passwordWrap = byId<HTMLElement>('card-password-wrap');
-		const passwordEl = byId<HTMLElement>('card-password');
+		const addButton = byId<HTMLButtonElement>('add-network');
+		const networkList = byId<HTMLOListElement>('network-list');
+		const networkEmpty = byId<HTMLElement>('network-empty');
+		const previewSource = byId<HTMLElement>('preview-source');
 		const downloadPng = byId<HTMLButtonElement>('download-png');
 		const downloadSvg = byId<HTMLButtonElement>('download-svg');
 		const printButton = byId<HTMLButtonElement>('print-button');
@@ -257,82 +469,101 @@
 
 		// Si falta algún elemento, la tarjeta se queda como está, sin script.
 		if (
-			!businessField || !businessInput || !showPasswordInput || !titleEl || !cardQr ||
-			!placeholder || !ssidEl || !passwordWrap || !passwordEl || !downloadPng ||
-			!downloadSvg || !printButton || !statusEl || templateButtons.length === 0
+			!templateEl || !slot || !businessField || !businessInput || !logoFile ||
+			!clearLogo || !logoInQr || !showPasswordInput || !addButton || !networkList ||
+			!networkEmpty || !previewSource || !downloadPng || !downloadSvg || !printButton ||
+			!statusEl || templateButtons.length === 0
 		) {
 			return;
 		}
 
-		let template: Template = 'casa';
-		let detail: WifiChangeDetail | null = null;
-		// Evita que una generación antigua pise a una más reciente.
-		let renderToken = 0;
+		const previewCard = document.importNode(templateEl.content, true).firstElementChild as HTMLElement | null;
+		if (!previewCard) return;
+		previewCard.id = 'print-card';
+		slot.replaceChildren(previewCard);
+
+		let options: Options = defaultOptions();
+		// Último estado del formulario, y redes añadidas a la tarjeta (en memoria).
+		let current: WifiChangeDetail | null = null;
+		let networks: WifiChangeDetail[] = [];
 
 		const setStatus = (message: string) => {
 			statusEl.textContent = message;
 		};
 
-		const setActions = (enabled: boolean) => {
-			downloadPng.disabled = !enabled;
-			downloadSvg.disabled = !enabled;
-			printButton.disabled = !enabled;
+		/** Redes que muestra la tarjeta: las añadidas, o la del formulario si no hay ninguna. */
+		const cardNetworks = (): WifiChangeDetail[] => {
+			if (networks.length > 0) return networks;
+			return current && current.text !== null ? [current] : [];
 		};
 
-		const currentData = (): CardData | null => {
-			if (!detail || detail.text === null) return null;
-			const showPassword = showPasswordInput.checked && detail.security !== 'nopass';
+		const toCardData = (): CardData | null => {
+			const views: NetworkView[] = [];
+			for (const detail of cardNetworks()) {
+				if (detail.text === null) continue;
+				views.push({
+					ssid: detail.ssid,
+					password: options.showPassword && detail.security !== 'nopass' ? detail.password : null,
+					text: detail.text,
+				});
+			}
+			if (views.length === 0) return null;
+			const logo = options.logo;
 			return {
-				title: cardTitle(template, businessInput.value),
-				ssid: detail.ssid,
-				password: showPassword ? detail.password : null,
-				text: detail.text,
+				title: cardTitle(options.template, options.business),
+				networks: views,
+				logo,
+				logoInQr: options.logoInQr && logo !== null,
 			};
 		};
 
-		const renderCard = async () => {
-			const token = ++renderToken;
-			titleEl.textContent = cardTitle(template, businessInput.value);
+		const syncControls = () => {
+			templateButtons.forEach((button) => {
+				button.setAttribute('aria-pressed', String(button.dataset.template === options.template));
+			});
+			businessField.hidden = options.template !== 'negocio';
+			businessInput.value = options.business;
+			showPasswordInput.checked = options.showPassword;
+			logoInQr.checked = options.logoInQr;
+			logoInQr.disabled = options.logo === null;
+			clearLogo.disabled = options.logo === null;
+		};
 
-			const data = currentData();
-			if (!data) {
-				cardQr.replaceChildren();
-				cardQr.setAttribute('aria-label', 'Sin código QR todavía');
-				placeholder.hidden = false;
-				placeholder.textContent = 'Escribe los datos del formulario para ver la tarjeta.';
-				ssidEl.textContent = '';
-				passwordEl.textContent = '';
-				passwordWrap.hidden = true;
-				setActions(false);
-				setStatus('');
-				return;
-			}
+		const renderList = () => {
+			networkList.replaceChildren();
+			networkEmpty.hidden = networks.length > 0;
+			networks.forEach((detail, index) => {
+				const item = make('li', 'flex items-center gap-2');
+				const label = make('p', 'flex-1 truncate text-sm text-white/80', `Red ${index + 1}: ${detail.ssid}`);
+				const remove = make('button', 'action-secondary shrink-0', 'Quitar');
+				remove.setAttribute('type', 'button');
+				remove.setAttribute('aria-label', `Quitar la red ${detail.ssid} de la tarjeta`);
+				remove.addEventListener('click', () => {
+					networks = networks.filter((_, i) => i !== index);
+					void renderPreview();
+				});
+				item.append(label, remove);
+				networkList.append(item);
+			});
+		};
 
-			placeholder.hidden = true;
-			ssidEl.textContent = data.ssid;
-			passwordEl.textContent = data.password ?? '';
-			passwordWrap.hidden = data.password === null;
-			setActions(true);
-
-			try {
-				const svg = await createQrSvgElement(data.text, '100%');
-				if (token !== renderToken) return;
-				cardQr.replaceChildren(svg);
-				cardQr.setAttribute('aria-label', `Código QR para conectarse a la red ${data.ssid}`);
-				setStatus('');
-			} catch {
-				if (token !== renderToken) return;
-				// No registramos el error: podría contener datos del formulario.
-				cardQr.replaceChildren();
-				placeholder.hidden = false;
-				placeholder.textContent = 'No se pudo generar el código QR.';
-				setActions(false);
-				setStatus('No se pudo generar el código QR.');
-			}
+		const renderPreview = async () => {
+			const data = toCardData();
+			const ok = await fillCard(previewCard, cardTitle(options.template, options.business), data);
+			const enabled = ok && data !== null;
+			downloadPng.disabled = !enabled;
+			downloadSvg.disabled = !enabled;
+			printButton.disabled = !enabled;
+			addButton.disabled = !(current && current.text !== null) || networks.length >= MAX_CARD_NETWORKS;
+			previewSource.textContent = networks.length > 0
+				? `La tarjeta muestra ${networks.length} ${networks.length === 1 ? 'red' : 'redes'} de la lista.`
+				: 'La tarjeta muestra la red del formulario.';
+			renderList();
+			syncControls();
 		};
 
 		const exportCard = async (format: 'png' | 'svg') => {
-			const data = currentData();
+			const data = toCardData();
 			if (!data) return;
 			try {
 				const svgText = svgToString(await buildCardSvg(data));
@@ -349,28 +580,64 @@
 			}
 		};
 
-		const setTemplate = (next: Template) => {
-			template = next;
-			templateButtons.forEach((button) => {
-				button.setAttribute('aria-pressed', String(button.dataset.template === next));
-			});
-			businessField.hidden = next !== 'negocio';
-			void renderCard();
-		};
-
 		templateButtons.forEach((button) => {
 			button.addEventListener('click', () => {
 				const next = button.dataset.template as Template | undefined;
-				if (next) setTemplate(next);
+				if (!next) return;
+				options.template = next;
+				void renderPreview();
 			});
 		});
 
 		businessInput.addEventListener('input', () => {
-			void renderCard();
+			options.business = businessInput.value;
+			void renderPreview();
 		});
 
 		showPasswordInput.addEventListener('change', () => {
-			void renderCard();
+			options.showPassword = showPasswordInput.checked;
+			void renderPreview();
+		});
+
+		logoInQr.addEventListener('change', () => {
+			options.logoInQr = logoInQr.checked;
+			void renderPreview();
+		});
+
+		logoFile.addEventListener('change', async () => {
+			const file = logoFile.files?.[0];
+			if (!file) return;
+			if (!LOGO_TYPES.includes(file.type) || file.size > MAX_LOGO_BYTES) {
+				logoFile.value = '';
+				setStatus('Usa un PNG, JPG, WebP o SVG de menos de 300 KB.');
+				return;
+			}
+			try {
+				options.logo = await readAsDataUrl(file);
+				setStatus('Logo añadido.');
+				await renderPreview();
+			} catch {
+				setStatus('No se pudo leer el logo.');
+			}
+		});
+
+		clearLogo.addEventListener('click', () => {
+			options.logo = null;
+			options.logoInQr = false;
+			logoFile.value = '';
+			setStatus('Logo quitado.');
+			void renderPreview();
+		});
+
+		addButton.addEventListener('click', () => {
+			if (!current || current.text === null) return;
+			if (networks.length >= MAX_CARD_NETWORKS) {
+				setStatus(`Cada tarjeta admite hasta ${MAX_CARD_NETWORKS} redes.`);
+				return;
+			}
+			networks = [...networks, { ...current }];
+			setStatus('Red añadida a la tarjeta.');
+			void renderPreview();
 		});
 
 		downloadPng.addEventListener('click', () => {
@@ -382,26 +649,22 @@
 		});
 
 		printButton.addEventListener('click', () => {
-			if (currentData()) window.print();
+			if (!printButton.disabled) window.print();
 		});
 
 		document.addEventListener('wifi:change', (event) => {
-			const next = (event as CustomEvent<WifiChangeDetail>).detail;
-			if (next.cleared) {
-				// «Borrar datos» también vacía la tarjeta y vuelve a los valores por defecto.
-				template = 'casa';
-				templateButtons.forEach((button) => {
-					button.setAttribute('aria-pressed', String(button.dataset.template === 'casa'));
-				});
-				businessField.hidden = true;
-				businessInput.value = '';
-				showPasswordInput.checked = false;
+			const detail = (event as CustomEvent<WifiChangeDetail>).detail;
+			current = detail;
+			if (detail.cleared) {
+				// «Borrar datos» vacía también la tarjeta: plantilla, logo, redes y opciones.
+				options = defaultOptions();
+				networks = [];
+				logoFile.value = '';
 			}
-			detail = next;
-			void renderCard();
+			void renderPreview();
 		});
 
-		void renderCard();
+		void renderPreview();
 	}
 
 	init();

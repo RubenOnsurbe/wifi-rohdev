@@ -1,15 +1,19 @@
 /**
  * Tarjeta imprimible: construcción del SVG y descargas (SVG y PNG).
  *
+ * Una tarjeta puede tener hasta MAX_CARD_NETWORKS redes, cada una con su QR.
  * Todo el texto se escribe con textContent y el SVG se crea con el DOM,
  * nunca con innerHTML, para que el nombre de la red no se interprete como marcado.
  * Las descargas no usan el nombre de la red en el nombre del archivo.
+ * El logo es un data URL en memoria: no se sube a ningún sitio.
  */
 import { createQrSvgElement } from './qr';
 
 export type Template = 'casa' | 'invitados' | 'negocio';
 
 export const CARD_SUBTITLE = 'Escanea para conectarte';
+/** Máximo de redes (y de QR) en una misma tarjeta. */
+export const MAX_CARD_NETWORKS = 4;
 
 /** Título de la tarjeta según la plantilla. */
 export function cardTitle(template: Template, business: string): string {
@@ -19,21 +23,32 @@ export function cardTitle(template: Template, business: string): string {
 	return name ? `Wifi de ${name}` : 'Wifi del local';
 }
 
-export interface CardData {
-	title: string;
+export interface NetworkView {
 	ssid: string;
 	/** null cuando la contraseña no se muestra en la tarjeta. */
 	password: string | null;
-	/** Texto WIFI: para el QR. */
+	/** Texto WIFI: para el QR de esta red. */
 	text: string;
+}
+
+export interface CardData {
+	title: string;
+	networks: NetworkView[];
+	/** Logo del encabezado de la tarjeta (data URL), o null. */
+	logo: string | null;
+	/** Si true, el logo también va en el centro de cada QR. */
+	logoInQr: boolean;
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Tarjeta A6 en décimas de milímetro: 105 × 148 mm → 1050 × 1480. */
 const WIDTH = 1050;
 const HEIGHT = 1480;
-/** Anchura útil del texto, con márgenes de 80 unidades. */
-const TEXT_MAX = 890;
+const MARGIN = 80;
+/** Zona del logo: arriba a la derecha, por encima del título. */
+const LOGO_BOX = { x: 790, y: 50, width: 180, height: 180 };
+/** Zona de las redes, debajo del subtítulo. */
+const AREA = { x: MARGIN, y: 440, width: WIDTH - 2 * MARGIN, height: 980 };
 const FONT = "Onest, 'Segoe UI', system-ui, sans-serif";
 const MONO = "'JetBrains Mono', Consolas, monospace";
 const INK = '#050810';
@@ -53,7 +68,19 @@ function el(name: string, attrs: Record<string, string>, text?: string): SVGElem
 function fitSize(text: string, base: number, maxWidth: number): number {
 	const chars = Array.from(text).length;
 	if (chars * base * CHAR_EM <= maxWidth) return base;
-	return Math.max(40, Math.floor(maxWidth / (chars * CHAR_EM)));
+	return Math.max(30, Math.floor(maxWidth / (chars * CHAR_EM)));
+}
+
+/** Tamaños y posiciones según el número de redes. */
+function layoutFor(count: number) {
+	if (count <= 1) {
+		return { cols: 1, cellH: AREA.height, qr: 520, ssid: 88, pw: 64, multi: false };
+	}
+	if (count === 2) {
+		return { cols: 2, cellH: AREA.height, qr: 420, ssid: 56, pw: 44, multi: true };
+	}
+	// 3 o 4 redes: rejilla de 2 columnas y 2 filas.
+	return { cols: 2, cellH: AREA.height / 2, qr: 260, ssid: 44, pw: 36, multi: true };
 }
 
 /** Construye la tarjeta como SVG. No la añade a la página. */
@@ -80,26 +107,75 @@ export async function buildCardSvg(data: CardData): Promise<SVGSVGElement> {
 		el('rect', { x: '0', y: '0', width: String(WIDTH), height: '14', fill: 'url(#brand)' }),
 		el('rect', { x: '0', y: String(HEIGHT - 14), width: String(WIDTH), height: '14', fill: 'url(#brand)' }),
 		el('text', { x: '80', y: '150', 'font-family': MONO, 'font-size': '36', 'letter-spacing': '3', fill: INK, 'fill-opacity': '0.7' }, '$ WIFI --SHARE'),
-		el('text', { x: '80', y: '290', 'font-family': FONT, 'font-size': String(fitSize(data.title, 96, TEXT_MAX)), 'font-weight': '700', fill: INK }, data.title),
+		el('text', { x: '80', y: '290', 'font-family': FONT, 'font-size': String(fitSize(data.title, 96, 690)), 'font-weight': '700', fill: INK }, data.title),
 		el('text', { x: '80', y: '370', 'font-family': FONT, 'font-size': '54', fill: INK, 'fill-opacity': '0.75' }, CARD_SUBTITLE),
 	);
 
-	// QR vectorial centrado. Alrededor queda fondo blanco como zona de silencio.
-	const qr = await createQrSvgElement(data.text, 520);
-	qr.setAttribute('x', '265');
-	qr.setAttribute('y', '470');
-	svg.append(qr);
-
-	svg.append(
-		el('text', { x: '80', y: '1100', 'font-family': MONO, 'font-size': '34', 'letter-spacing': '3', fill: INK, 'fill-opacity': '0.7' }, 'RED'),
-		el('text', { x: '80', y: '1185', 'font-family': FONT, 'font-size': String(fitSize(data.ssid, 88, TEXT_MAX)), 'font-weight': '700', fill: INK }, data.ssid),
-	);
-
-	if (data.password !== null) {
+	if (data.logo) {
+		// Logo proporcional dentro de su zona, sin deformarlo.
 		svg.append(
-			el('text', { x: '80', y: '1265', 'font-family': MONO, 'font-size': '34', 'letter-spacing': '3', fill: INK, 'fill-opacity': '0.7' }, 'CONTRASEÑA'),
-			el('text', { x: '80', y: '1345', 'font-family': FONT, 'font-size': String(fitSize(data.password, 64, TEXT_MAX)), 'font-weight': '500', fill: INK }, data.password),
+			el('image', {
+				x: String(LOGO_BOX.x),
+				y: String(LOGO_BOX.y),
+				width: String(LOGO_BOX.width),
+				height: String(LOGO_BOX.height),
+				href: data.logo,
+				preserveAspectRatio: 'xMaxYMin meet',
+			}),
 		);
+	}
+
+	const count = Math.min(data.networks.length, MAX_CARD_NETWORKS);
+	const layout = layoutFor(count);
+	const cellW = AREA.width / layout.cols;
+
+	for (let i = 0; i < count; i++) {
+		const net = data.networks[i];
+		const col = layout.multi ? i % layout.cols : 0;
+		const row = layout.multi ? Math.floor(i / layout.cols) : 0;
+		const cx = AREA.x + col * cellW;
+		const cy = AREA.y + row * layout.cellH;
+		const textW = cellW - 40;
+		const centered = layout.multi;
+		const textX = centered ? cx + cellW / 2 : MARGIN;
+		const anchor = centered ? 'middle' : 'start';
+
+		const qrY = cy + (layout.multi ? (count === 2 ? 20 : 10) : 30);
+		const qrX = cx + (cellW - layout.qr) / 2;
+		const qr = await createQrSvgElement(net.text, layout.qr, data.logoInQr ? data.logo : null);
+		qr.setAttribute('x', String(qrX));
+		qr.setAttribute('y', String(qrY));
+		svg.append(qr);
+
+		if (layout.multi) {
+			const ssidY = qrY + layout.qr + (count === 2 ? 70 : 50);
+			svg.append(
+				el('text', { x: String(textX), y: String(ssidY), 'text-anchor': anchor, 'font-family': FONT, 'font-size': String(fitSize(net.ssid, layout.ssid, textW)), 'font-weight': '700', fill: INK }, net.ssid),
+			);
+			if (net.password !== null) {
+				const pwY = ssidY + (count === 2 ? 80 : 60);
+				const pwText = `Clave: ${net.password}`;
+				svg.append(
+					el('text', { x: String(textX), y: String(pwY), 'text-anchor': anchor, 'font-family': FONT, 'font-size': String(fitSize(pwText, layout.pw, textW)), 'font-weight': '500', fill: INK }, pwText),
+				);
+			}
+		} else {
+			// Una sola red: etiquetas y tamaños de siempre.
+			const labelY = qrY + layout.qr + 60;
+			const ssidY = labelY + 85;
+			svg.append(
+				el('text', { x: String(MARGIN), y: String(labelY), 'font-family': MONO, 'font-size': '34', 'letter-spacing': '3', fill: INK, 'fill-opacity': '0.7' }, 'RED'),
+				el('text', { x: String(MARGIN), y: String(ssidY), 'font-family': FONT, 'font-size': String(fitSize(net.ssid, layout.ssid, 890)), 'font-weight': '700', fill: INK }, net.ssid),
+			);
+			if (net.password !== null) {
+				const pwLabelY = ssidY + 80;
+				const pwY = pwLabelY + 80;
+				svg.append(
+					el('text', { x: String(MARGIN), y: String(pwLabelY), 'font-family': MONO, 'font-size': '34', 'letter-spacing': '3', fill: INK, 'fill-opacity': '0.7' }, 'CONTRASEÑA'),
+					el('text', { x: String(MARGIN), y: String(pwY), 'font-family': FONT, 'font-size': String(fitSize(net.password, layout.pw, 890)), 'font-weight': '500', fill: INK }, net.password),
+				);
+			}
+		}
 	}
 
 	return svg;
